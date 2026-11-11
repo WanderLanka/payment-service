@@ -1,12 +1,13 @@
+const ownerFilter = (req) => ({ $or: [{ userId: req.user.userId }, { userId: req.user.username }] });
 const Payment = require('../models/Payment');
 
 // Get all payments for the authenticated user
 const getPayments = async (req, res) => {
   try {
     console.log('Fetching payments for user:', req.user.username);
-    
-    const payments = await Payment.find({ userId: req.user.username });
-    
+
+    const payments = await Payment.find(ownerFilter(req));
+
     console.log('Found payments:', payments.length);
     res.status(200).json(payments);
   } catch (err) {
@@ -19,12 +20,12 @@ const getPayments = async (req, res) => {
 const getPaymentById = async (req, res) => {
   try {
     const paymentId = req.params.id;
-    const payment = await Payment.findById(paymentId);
-    
+    const payment = await Payment.findOne({ _id: paymentId, ...ownerFilter(req) });
+
     if (!payment) {
       return res.status(404).json({ error: 'Payment not found' });
     }
-    
+
     console.log('Found payment:', payment.paymentId);
     res.status(200).json(payment);
   } catch (err) {
@@ -38,14 +39,14 @@ const createPayment = async (req, res) => {
   try {
     const paymentData = {
       ...req.body,
-      userId: req.user.username
+      userId: req.user.userId
     };
-    
+
     console.log('Creating payment for user:', paymentData.userId);
-    
+
     const newPayment = new Payment(paymentData);
     await newPayment.save();
-    
+
     console.log('Payment created successfully:', newPayment);
     res.status(201).json(newPayment);
   } catch (err) {
@@ -82,13 +83,13 @@ const updatePayment = async (req, res) => {
   try {
     const paymentId = req.params.id;
     const updateData = req.body;
-    
+
     const updatedPayment = await Payment.findByIdAndUpdate(paymentId, updateData, { new: true });
-    
+
     if (!updatedPayment) {
       return res.status(404).json({ error: 'Payment not found' });
     }
-    
+
     console.log('Payment updated successfully:', updatedPayment);
     res.status(200).json(updatedPayment);
   } catch (err) {
@@ -102,11 +103,11 @@ const deletePayment = async (req, res) => {
   try {
     const paymentId = req.params.id;
     const deletedPayment = await Payment.findByIdAndDelete(paymentId);
-    
+
     if (!deletedPayment) {
       return res.status(404).json({ error: 'Payment not found' });
     }
-    
+
     console.log('Payment deleted successfully:', deletedPayment.paymentId);
     res.status(200).json({ message: 'Payment deleted successfully', payment: deletedPayment });
   } catch (err) {

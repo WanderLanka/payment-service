@@ -1,3 +1,4 @@
+const { requireInternal } = require('../../security');
 const express = require('express');
 const router = express.Router();
 const { verifyToken } = require('../middleware/auth');
@@ -9,20 +10,6 @@ const {
   deletePayment,
   createPaymentInternal
 } = require('../controllers/paymentController');
-
-// Add a debug log to check what route is being received
-router.use((req, res, next) => {
-  console.log(`🔍 Payment Service received request: ${req.method} ${req.originalUrl}`);
-  // Log body for debugging on POST/PUT
-  if (req.method === 'POST' || req.method === 'PUT') {
-    try {
-      console.log('🧾 Incoming payload:', JSON.stringify(req.body, null, 2));
-    } catch {
-      console.log('🧾 Incoming payload (non-serializable)');
-    }
-  }
-  next();
-});
 
 // Get all payments for authenticated user
 router.get('/payments', verifyToken, getPayments);
@@ -37,24 +24,24 @@ router.get('/payments/:id', verifyToken, getPaymentById);
 router.get('/api/payment/payments/:id', verifyToken, getPaymentById);
 
 // Create new payment
-router.post('/payments', verifyToken, createPayment);
+router.post('/payments', verifyToken, requireInternal, createPayment);
 
 // Alternative route for proxy
-router.post('/api/payment/payments', verifyToken, createPayment);
+router.post('/api/payment/payments', verifyToken, requireInternal, createPayment);
 
 // Internal create endpoint for server-to-server (no auth)
-router.post('/internal/payments', createPaymentInternal);
+router.post('/internal/payments', requireInternal, createPaymentInternal);
 
 // Update payment
-router.put('/payments/:id', verifyToken, updatePayment);
+router.put('/payments/:id', verifyToken, requireInternal, updatePayment);
 
 // Alternative route for proxy
-router.put('/api/payment/payments/:id', verifyToken, updatePayment);
+router.put('/api/payment/payments/:id', verifyToken, requireInternal, updatePayment);
 
 // Delete payment
-router.delete('/payments/:id', verifyToken, deletePayment);
+router.delete('/payments/:id', verifyToken, requireInternal, deletePayment);
 
 // Alternative route for proxy
-router.delete('/api/payment/payments/:id', verifyToken, deletePayment);
+router.delete('/api/payment/payments/:id', verifyToken, requireInternal, deletePayment);
 
 module.exports = router;
